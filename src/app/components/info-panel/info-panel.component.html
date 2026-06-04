@@ -1,0 +1,156 @@
+<!-- LEFT: a single tall card with the selected place's lore -->
+<div class="bento-col left">
+  <section class="bento">
+    @if (selected) {
+      <header class="bento-head">
+        <h3 class="bento-title">{{ selected.isCapital ? '★ ' : '' }}{{ selected.cell.name }}</h3>
+      </header>
+      <div class="bento-body">
+        @if (selected.capitalName) {
+          <p class="capital-name">{{ selected.capitalName }}</p>
+        }
+        <dl class="details">
+          <dt>Biome</dt>
+          <dd [class]="'biome-' + selected.cell.biome">{{ selected.cell.biome }}</dd>
+          <dt>Elevation</dt>
+          <dd>{{ (selected.cell.elevation * 100).toFixed(0) }}%</dd>
+          <dt>Temp.</dt>
+          <dd>{{ tempLabel(selected.cell.temperature) }}</dd>
+          <dt>Moisture</dt>
+          <dd>{{ moistLabel(selected.cell.moisture) }}</dd>
+          @if (selected.cell.isRiver) {
+            <dt>Water</dt>
+            <dd class="biome-coast">river</dd>
+          }
+          <dt>Blight</dt>
+          <dd [class.blighted]="selected.corruption > 0.5">
+            {{ corruptionLabel(selected.corruption) }}
+          </dd>
+          <dt>Territory</dt>
+          <dd>
+            @if (selected.factionName) {
+              <span class="faction-badge" [style.background]="selected.factionColor ?? '#888'">
+                {{ selected.factionName }}
+              </span>
+            } @else {
+              <em>Unclaimed</em>
+            }
+          </dd>
+        </dl>
+        @if (selected.factionLore) {
+          <div class="lore-box">
+            <strong>Lore</strong>
+            <p>{{ selected.factionLore }}</p>
+          </div>
+        }
+
+        @if (settlement) {
+          <div class="sub-block">
+            <h4 class="sub-title">Settlement — {{ settlement.name }}</h4>
+            <dl class="details">
+              <dt>Type</dt>
+              <dd>{{ settlement.tier }}</dd>
+              <dt>Status</dt>
+              <dd class="status-{{ settlement.status }}">{{ settlement.status }}</dd>
+              <dt>Founded</dt>
+              <dd>Year {{ settlement.foundedYear }}</dd>
+              @if (settlement.fellYear !== null) {
+                <dt>Fell</dt>
+                <dd>Year {{ settlement.fellYear }}</dd>
+              }
+              <dt>People</dt>
+              <dd>{{ settlement.population }}</dd>
+            </dl>
+            @if (settlement.lore) {
+              <div class="lore-box">
+                <strong>Lore</strong>
+                <p>{{ settlement.lore }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <header class="bento-head"><h3 class="bento-title">This place</h3></header>
+      <div class="bento-body">
+        <p class="hint">Click a cell on the map to explore it.</p>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- RIGHT: one tall card; the world narrative folded into an accordion -->
+<div class="bento-col right">
+  <section class="bento accordion">
+    @for (s of availableSections; track s.key) {
+      <button
+        class="acc-head"
+        [class.active]="activeSection === s.key"
+        (click)="selectSection(s.key)"
+      >
+        <span>{{ s.label }}</span>
+        <span class="acc-caret">{{ activeSection === s.key ? '▾' : '▸' }}</span>
+      </button>
+
+      @if (activeSection === s.key) {
+        <div class="acc-body">
+          @switch (s.key) {
+            @case ('chronicle') {
+              @if (currentEraChronicle; as era) {
+                <!-- track by era so the node is recreated on era change → fade re-fires -->
+                @for (e of [era]; track e.era) {
+                  <div class="era-chronicle">
+                    <h4 class="era-age">{{ e.ageName }}</h4>
+                    <p class="chronicle">{{ e.text }}</p>
+                  </div>
+                }
+              } @else {
+                <p class="chronicle">{{ chronicle }}</p>
+              }
+            }
+            @case ('legends') {
+              @for (legend of legends; track $index) {
+                <div class="legend">
+                  <strong class="legend-title">{{ legend.title }}</strong>
+                  <p class="legend-text">{{ legend.text }}</p>
+                </div>
+              }
+            }
+            @case ('figures') {
+              <ul class="figure-list">
+                @for (fig of figures; track fig.id) {
+                  <li class="figure-item">
+                    <span class="figure-name">{{ fig.name }}</span>
+                    <span class="figure-role role-{{ fig.role }}">{{ fig.role }}</span>
+                    <span class="figure-life"> {{ fig.bornYear }}–{{ fig.deathYear ?? '…' }} </span>
+                    @if (fig.lore) {
+                      <p class="figure-lore">{{ fig.lore }}</p>
+                    }
+                    @if (fig.deeds.length > 0) {
+                      <ul class="deed-list">
+                        @for (d of fig.deeds; track $index) {
+                          <li>{{ d }}</li>
+                        }
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @case ('events') {
+              <ul class="event-list">
+                @for (ev of cellEvents; track ev.year + ev.type) {
+                  <li class="event-item">
+                    <span class="event-year">Year {{ ev.year }}</span>
+                    <span class="event-type event-type-{{ ev.type }}">{{ ev.type }}</span>
+                    {{ ev.summary }}
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      }
+    }
+  </section>
+</div>

@@ -1,0 +1,13 @@
+# Easy deploy: `docker compose up -d --build` (e.g. on a Hetzner CX23).
+# One container serves the SPA and the /api/enrich endpoint on port 3000.
+# BYO-key: there are NO secrets to set — users enter their own API key in the UI.
+services:
+  map:
+    build: .
+    image: fantasy-map:latest
+    container_name: fantasy-map
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    restart: unless-stopped

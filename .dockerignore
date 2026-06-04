@@ -1,0 +1,15 @@
+node_modules
+dist
+.angular
+.git
+.gitignore
+*.log
+.env
+.env.*
+!.env.example
+/tmp
+npm-debug.log*
+Dockerfile
+docker-compose.yml
+README.md
+PROGRESS.md

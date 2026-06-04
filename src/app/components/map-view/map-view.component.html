@@ -1,0 +1,482 @@
+<svg
+  [attr.viewBox]="'0 0 ' + world.width + ' ' + world.height"
+  preserveAspectRatio="xMidYMid meet"
+  class="map-svg"
+  role="img"
+  aria-label="Fantasy world map"
+>
+  <defs>
+    <!-- Parchment paper grain -->
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.014 0.014"
+        numOctaves="5"
+        seed="7"
+        result="n"
+      />
+      <feColorMatrix
+        in="n"
+        type="matrix"
+        values="0 0 0 0 0.40  0 0 0 0 0.30  0 0 0 0 0.15  0 0 0 0.55 0"
+        result="grain"
+      />
+      <feComposite in="grain" in2="SourceGraphic" operator="over" />
+    </filter>
+
+    <!-- Hand-drawn wobble for coastlines / cell edges -->
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="11" result="t" />
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="t"
+        scale="6"
+        xChannelSelector="R"
+        yChannelSelector="G"
+      />
+    </filter>
+
+    <!-- Rugged, sinuous displacement for coastlines & rivers — purely aesthetic:
+         it warps the ink into a craggy, meandering line while the underlying cell
+         keeps its shape. -->
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.028 0.038"
+        numOctaves="4"
+        seed="9"
+        result="t"
+      />
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="t"
+        scale="13"
+        xChannelSelector="R"
+        yChannelSelector="G"
+      />
+    </filter>
+
+    <!-- Pencil look: a gentle displacement roughens the outlines a touch so fills
+         and strokes read as hand-drawn. Fills stay fully OPAQUE (solid trees/peaks)
+         — the displacement is the only effect; no alpha grain. -->
+    <filter id="pencil" x="-12%" y="-12%" width="124%" height="124%">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.03 0.035"
+        numOctaves="2"
+        seed="4"
+        result="warp"
+      />
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="warp"
+        scale="1.6"
+        xChannelSelector="R"
+        yChannelSelector="G"
+      />
+    </filter>
+
+    <!-- Tints the castle artwork to solid black ink (preserves its alpha). -->
+    <filter id="ink-tint" x="0" y="0" width="100%" height="100%">
+      <feColorMatrix
+        type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+      />
+    </filter>
+
+    <!-- Opaque parchment silhouette of the castle: dilate the line-art so the gaps
+         between strokes fill in, make it solid, flood with land colour. Drawn behind
+         the inked castle so the map (trees/fields) doesn't show through it. -->
+    <filter id="castle-bg" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="0.8" result="fat" />
+      <feComponentTransfer in="fat" result="solid">
+        <feFuncA type="linear" slope="9" />
+      </feComponentTransfer>
+      <feFlood flood-color="#e7d8b3" result="bg" />
+      <feComposite in="bg" in2="solid" operator="in" />
+    </filter>
+
+    <!-- Engraved sea: fine horizontal ink lines (wobbled into gentle waves) -->
+    <pattern id="sea-hatch" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M0 5.5 H7" stroke="#9a875e" stroke-width="0.45" opacity="0.5" />
+    </pattern>
+
+    <!-- Blight: dark cross-hatch scratched into the land -->
+    <pattern id="blight-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0 L5 5 M5 0 L0 5" stroke="#2c2110" stroke-width="0.6" />
+    </pattern>
+
+    <radialGradient id="vignette" cx="50%" cy="48%" r="72%">
+      <stop offset="58%" stop-color="#000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#3a2c12" stop-opacity="0.34" />
+    </radialGradient>
+
+    <!-- Aged tea-stains for character -->
+    <radialGradient id="stain" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6b4a1e" stop-opacity="0.16" />
+      <stop offset="70%" stop-color="#6b4a1e" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#6b4a1e" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- A hand-drawn hill bump (sepia ink), centred on 0,0. -->
+    <g id="ico-hill">
+      <path
+        d="M -7.5 3 Q -3.6 -4 0 3 Q 3.6 -4 7.5 3"
+        fill="none"
+        stroke="#5a4527"
+        stroke-width="0.8"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
+    </g>
+
+    <!-- Land clip = the SAME organic coastline curve (fill-rule evenodd → land is
+         inside, lakes are holes). The relief is clipped to this and the coast is
+         stroked with the same path, so trees/peaks are cut exactly along the drawn
+         shore — no straight "bite", no filter needed. -->
+    <clipPath id="land-clip">
+      <path [attr.d]="coastClip" fill-rule="evenodd" />
+    </clipPath>
+  </defs>
+
+  <!-- Sea base + engraved hatch over the WHOLE canvas. The land is painted on top,
+       clipped to the organic coastline, so the land colour and the shore line share
+       the exact same wavy boundary (paint-bucket fill — no straight cell edges). -->
+  <rect [attr.width]="world.width" [attr.height]="world.height" fill="#c8ba96" />
+  <rect
+    [attr.width]="world.width"
+    [attr.height]="world.height"
+    fill="url(#sea-hatch)"
+    filter="url(#wobble)"
+    pointer-events="none"
+  />
+
+  <!-- Land: parchment + paper grain + tea stains, all clipped to the coastline so
+       the fill exactly meets the shore (covers the sea hatch on land). -->
+  <g clip-path="url(#land-clip)" pointer-events="none">
+    <rect [attr.width]="world.width" [attr.height]="world.height" fill="#e7d8b3" />
+    <rect
+      [attr.width]="world.width"
+      [attr.height]="world.height"
+      fill="#e7d8b3"
+      filter="url(#paper)"
+      opacity="0.6"
+    />
+    <ellipse [attr.cx]="world.width * 0.18" [attr.cy]="world.height * 0.8" rx="140" ry="110" fill="url(#stain)" />
+    <ellipse [attr.cx]="world.width * 0.82" [attr.cy]="world.height * 0.22" rx="120" ry="150" fill="url(#stain)" />
+    <ellipse [attr.cx]="world.width * 0.62" [attr.cy]="world.height * 0.7" rx="90" ry="70" fill="url(#stain)" />
+  </g>
+
+  <!-- Realm-area highlight: when a capital is selected, its whole kingdom's land is
+       washed in the faction colour (clipped to land, under the cells so the selected
+       cell's ochre still reads on top). Year-aware via ownerOf. -->
+  <g class="realm-highlight-layer" clip-path="url(#land-clip)" pointer-events="none">
+    @if (realmColor) {
+      @for (cell of realmCells; track cell.id) {
+        <polygon [attr.points]="toPoints(cell)" [attr.fill]="realmColor" opacity="0.24" />
+      }
+    }
+  </g>
+
+  <!-- Cells: purely transparent hit-targets for clicking. The selected cell's
+       visible wash + outline are drawn in `selected-cell-layer` BELOW the relief,
+       so trees/mountains/castles render on top of the selection. -->
+  <g class="cells-layer">
+    @for (cell of world.cells; track cell.id) {
+      <polygon
+        [attr.points]="toPoints(cell)"
+        fill="transparent"
+        stroke="none"
+        (click)="onCellClick(cell)"
+        style="cursor: pointer"
+      >
+        <title>{{ cell.name }}</title>
+      </polygon>
+    }
+  </g>
+
+  <!-- Corruption / blight overlay (scratched cross-hatch). Sits UNDER the relief
+       (crops/forests/mountains) and is semi-transparent so it tints the land
+       without hiding the elements drawn on top. -->
+  <g class="blight-layer" clip-path="url(#land-clip)" filter="url(#wobble)" opacity="0.5" pointer-events="none">
+    @for (cell of corruptedCells; track cell.id) {
+      <polygon
+        [attr.points]="toPoints(cell)"
+        fill="url(#blight-hatch)"
+        [attr.opacity]="corruptionOpacity(cell)"
+      />
+    }
+  </g>
+
+  <!-- Realm borders: one dashed frontier line (shared edges only), not a mesh.
+       Drawn UNDER the relief so it never runs across trees/mountains. -->
+  <g class="faction-layer" filter="url(#rough)" pointer-events="none">
+    @if (factionBorders) {
+      <path
+        [attr.d]="factionBorders"
+        fill="none"
+        stroke="#4a3a20"
+        stroke-width="1.3"
+        stroke-opacity="0.7"
+        stroke-dasharray="5 4"
+        stroke-linecap="round"
+      />
+    }
+  </g>
+
+  <!-- Selected realm: solid outline in the faction colour over the dashed frontier. -->
+  <g class="realm-outline-layer" filter="url(#rough)" pointer-events="none">
+    @if (realmColor && realmOutline) {
+      <path
+        [attr.d]="realmOutline"
+        fill="none"
+        [attr.stroke]="realmColor"
+        stroke-width="2"
+        stroke-opacity="0.85"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      />
+    }
+  </g>
+
+  <!-- Selected cell: the colour wash + irregular outline for the clicked cell.
+       Drawn UNDER the relief so trees/mountains/castles render on top of it (the
+       hit-target stays transparent in cells-layer above). The outline is built as
+       a rounded closed path and warped by #rough → craggy/organic, coloured with
+       the owning faction's colour (or dark sepia when neutral) like a faction area.
+       Capital marching-ants stay ABOVE the relief (separate layer). -->
+  <g class="selected-cell-layer" pointer-events="none">
+    @if (selectedCellId !== null) {
+      @for (cell of world.cells; track cell.id) {
+        @if (isSelected(cell)) {
+          <polygon
+            [attr.points]="toPoints(cell)"
+            [attr.fill]="selectedFillFor(cell)"
+            [attr.fill-opacity]="selectedOpacityFor(cell)"
+            stroke="none"
+          />
+          <path
+            [attr.d]="selectedCellPath(cell)"
+            fill="none"
+            [attr.stroke]="selectedStrokeFor(cell)"
+            stroke-width="2"
+            stroke-opacity="0.85"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            filter="url(#rough)"
+          />
+        }
+      }
+    }
+  </g>
+
+  <!-- Rivers (sepia ink), meandering -->
+  <g class="rivers-layer" clip-path="url(#land-clip)" filter="url(#rough)" pointer-events="none">
+    @for (r of riverPaths; track $index) {
+      <path
+        [attr.d]="r.d"
+        fill="none"
+        stroke="#5a4527"
+        [attr.stroke-width]="r.width * 0.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-opacity="0.78"
+      />
+    }
+  </g>
+
+  <!-- Crops: plowed terraces on conquered farmland. Each plot is an inset of the
+       cell, clipped, filled with parallel furrows at a per-cell angle → patchwork. -->
+  <defs>
+    @for (c of crops; track c.cellId) {
+      <clipPath [attr.id]="c.clipId">
+        <polygon [attr.points]="c.plot" />
+      </clipPath>
+    }
+  </defs>
+  <g class="crops-layer" clip-path="url(#land-clip)" filter="url(#pencil)" pointer-events="none">
+    @for (c of crops; track c.cellId) {
+      <g [attr.clip-path]="'url(#' + c.clipId + ')'">
+        <polygon [attr.points]="c.plot" fill="#d7c187" opacity="0.5" />
+        <path
+          [attr.d]="c.furrows"
+          fill="none"
+          stroke="#6e5a32"
+          stroke-width="0.55"
+          stroke-opacity="0.55"
+        />
+      </g>
+      <polygon
+        [attr.points]="c.plot"
+        fill="none"
+        stroke="#6e5a32"
+        stroke-width="0.6"
+        stroke-opacity="0.4"
+      />
+    }
+  </g>
+
+  <!-- Hills: hand-drawn bumps over open mid-elevation land -->
+  <g class="hills-layer" clip-path="url(#land-clip)" filter="url(#pencil)" pointer-events="none">
+    @for (cell of hillCells; track cell.id) {
+      <use href="#ico-hill" [attr.transform]="iconTransform(cell, 0.9)" />
+    }
+  </g>
+
+  <!-- Coastline: the organic shore curve (coastline.ts), from the SAME path the land
+       clip uses → exactly bounds the clipped relief (no "bite"). Drawn UNDER the relief
+       so trees/mountains/castles are never crossed by the shore line. -->
+  <g class="coast-layer" pointer-events="none">
+    @if (coastStroke) {
+      <path
+        [attr.d]="coastStroke"
+        fill="none"
+        stroke="#43331c"
+        stroke-width="2.4"
+        stroke-opacity="0.9"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      />
+    }
+  </g>
+
+  <!-- Relief: pines, mountains and castles, ALL sorted together by baseY so anything
+       lower on the page is drawn in front of whatever is higher (trees overlap the
+       mountains/castles behind them). Pine/peak runs are clipped to land; castle
+       groups are NOT clipped, so a capital's castle may overhang the coast. -->
+  <g class="relief-layer" pointer-events="none">
+    @for (grp of reliefGroups; track $index) {
+      <!-- pencil grain only on pine/peak runs; castles stay solid black & opaque -->
+      <g
+        [attr.clip-path]="grp.clip ? 'url(#land-clip)' : null"
+        [attr.filter]="grp.clip ? 'url(#pencil)' : null"
+      >
+        @for (it of grp.items; track $index) {
+          @switch (it.kind) {
+            @case ('pine') {
+              <path
+                [attr.d]="it.d"
+                [attr.fill]="it.fill"
+                [attr.stroke]="pencil"
+                stroke-width="0.7"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            }
+            @case ('peak') {
+              <path [attr.d]="it.outline + 'Z'" [attr.fill]="peakFill" stroke="none" />
+              <path [attr.d]="it.shade" [attr.fill]="peakShade" stroke="none" />
+              <path
+                [attr.d]="it.outline"
+                fill="none"
+                [attr.stroke]="pencil"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+              @if (it.snow) {
+                <path [attr.d]="it.snow" [attr.fill]="peakSnow" [attr.stroke]="pencil" stroke-width="0.6" />
+              }
+            }
+            @case ('castle') {
+              <g [attr.transform]="'translate(' + it.x + ',' + it.y + ')'" [attr.opacity]="it.fallen ? 0.4 : 1">
+                <image href="castle.svg" x="-17" y="-34" width="34" height="34" filter="url(#castle-bg)" />
+                <image href="castle.svg" x="-17" y="-34" width="34" height="34" filter="url(#ink-tint)" />
+                @if (it.fallen) {
+                  <path d="M -11 -14 L 11 8 M 11 -14 L -11 8" stroke="#3a2c14" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
+                }
+              </g>
+            }
+          }
+        }
+      </g>
+    }
+  </g>
+
+  <!-- Capital marching-ants: white dashed border animated clockwise around the
+       selected cell when it is a faction capital. Rendered AFTER the relief so it
+       is always visible — even when the capital's castle overlaps the cell — and
+       distinguishes the capital. pointer-events:none so it does not eat clicks. -->
+  <g class="capital-selection-layer" pointer-events="none">
+    @if (selectedCellId !== null && selectedIsCapital) {
+      @for (cell of world.cells; track cell.id) {
+        @if (isSelected(cell)) {
+          <polygon
+            [attr.points]="toPoints(cell)"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="2.2"
+            stroke-opacity="0.92"
+            stroke-dasharray="7 4"
+            stroke-linejoin="round"
+            class="capital-ants"
+          />
+        }
+      }
+    }
+  </g>
+
+  <!-- Settlements (non-capital), ink -->
+  <g class="settlements-layer" filter="url(#pencil)" pointer-events="none">
+    @for (s of settlementMarkers; track s.id) {
+      <g [attr.transform]="'translate(' + s.x + ',' + s.y + ')'">
+        <title>{{ s.name }} ({{ s.tier }}, {{ s.status }})</title>
+        @if (s.alive) {
+          <circle
+            r="3"
+            [attr.fill]="s.tier === 'city' ? '#46361f' : '#e7d7b1'"
+            stroke="#46361f"
+            stroke-width="1"
+          />
+          @if (s.tier === 'city') {
+            <circle r="5.4" fill="none" stroke="#46361f" stroke-width="0.7" opacity="0.7" />
+          }
+        } @else {
+          <!-- ruin: small broken cross -->
+          <path
+            d="M -3 -3 L 3 3 M 3 -3 L -3 3"
+            stroke="#6b5836"
+            stroke-width="1.3"
+            stroke-linecap="round"
+            opacity="0.8"
+          />
+        }
+      </g>
+    }
+  </g>
+
+  <!-- Capital labels (the castle icon itself is drawn depth-sorted in relief-layer;
+       clicking a capital is handled by its cell in cells-layer). -->
+  <g class="capital-labels" pointer-events="none">
+    @for (faction of world.factions; track faction.id) {
+      @let cap = world.cells[faction.capitalCellId];
+      @if (cap) {
+        <text [attr.x]="cap.x" [attr.y]="cap.y - 38" text-anchor="middle" class="capital-label">
+          {{ capitalName(faction.id) }}
+        </text>
+      }
+    }
+  </g>
+
+  <!-- Vignette -->
+  <rect
+    [attr.width]="world.width"
+    [attr.height]="world.height"
+    fill="url(#vignette)"
+    pointer-events="none"
+  />
+
+  <!-- Compass rose (sepia ink) -->
+  <g
+    class="compass"
+    [attr.transform]="'translate(' + (world.width - 52) + ',52)'"
+    pointer-events="none"
+  >
+    <circle r="26" fill="none" stroke="#5a4527" stroke-width="1.3" opacity="0.95" />
+    <circle r="21" fill="none" stroke="#5a4527" stroke-width="0.7" opacity="0.8" />
+    <path d="M -24 0 L 0 5 L 24 0 L 0 -5 Z" fill="#8a7547" opacity="0.9" />
+    <path d="M 0 -24 L 5 0 L 0 24 L -5 0 Z" fill="#5a4527" opacity="0.95" />
+    <path d="M 0 -24 L 4 -2 L 0 2 L -4 -2 Z" fill="#2c2110" opacity="1" />
+    <text x="0" y="-30" text-anchor="middle" class="compass-label">N</text>
+  </g>
+</svg>

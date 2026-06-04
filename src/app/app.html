@@ -1,0 +1,182 @@
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <span class="header-title">LoreForge</span>
+
+    <!-- Time slider (F4): replay the chronicle year by year — lives in the
+         header so it never covers the map. -->
+    @if (world) {
+      <div class="timeline">
+        <button class="play-btn" (click)="togglePlay()"
+          [attr.aria-label]="playing ? 'Pause' : 'Play history'">
+          {{ playing ? '❚❚' : '▶' }}
+        </button>
+        <div class="time-track">
+          <input
+            class="time-range"
+            type="range"
+            min="0"
+            [max]="world.currentYear"
+            step="1"
+            [value]="viewYear"
+            (input)="onYearChange($any($event.target).value)"
+          />
+          <!-- Era bands: four eras of the world's lifespan; the current one glows. -->
+          <div class="era-bands" aria-hidden="true">
+            @for (e of eras; track e.key) {
+              <span
+                class="era-band"
+                [class]="'era-band era-' + e.key"
+                [class.active]="e.key === currentEra"
+                [style.flex-basis.%]="e.pct"
+                [attr.title]="e.label"
+              ></span>
+            }
+          </div>
+        </div>
+        <span class="time-label">
+          @if (isPresent) { Present } @else { Year {{ viewYear }} }
+          <span class="time-total">/ {{ world.currentYear }}</span>
+        </span>
+        <button class="present-btn" (click)="jumpToPresent()" [disabled]="isPresent">
+          Present ⏭
+        </button>
+      </div>
+    }
+  </header>
+
+  <!-- Questionnaire -->
+  @if (!world) {
+    <main class="questionnaire">
+      <div class="q-card">
+        <h1 class="q-title">Generate a World</h1>
+
+        @if (!loading) {
+          <label class="field">
+            <span>World name</span>
+            <input [(ngModel)]="seed" placeholder="e.g. Aldermoor" />
+          </label>
+
+          <label class="field">
+            <span>Cells (~300–600)</span>
+            <input type="number" [(ngModel)]="cellCount" min="100" max="800" />
+          </label>
+
+          <label class="field">
+            <span>Sea level ({{ (seaLevel * 100).toFixed(0) }}%)</span>
+            <input type="range" [(ngModel)]="seaLevel" min="0.1" max="0.8" step="0.05" />
+          </label>
+
+          <label class="field">
+            <span>World lifespan (years)</span>
+            <input type="number" [(ngModel)]="turns" min="20" max="300" step="10" />
+          </label>
+
+          <label class="field">
+            <span>Factions ({{ factionCount }})</span>
+            <input type="range" [(ngModel)]="factionCount" min="2" max="6" step="1" />
+          </label>
+
+          <!-- Optional AI flavour (BYO-key). Off by default → deterministic names. -->
+          <label class="field flavour-toggle">
+            <input type="checkbox" [(ngModel)]="flavourEnabled" />
+            <span>Add AI flavour <em>(optional)</em></span>
+          </label>
+
+          @if (flavourEnabled) {
+            <div class="flavour-box">
+              <p class="field-hint">
+                Optional. Uses your own OpenAI-compatible API key to flavour the lore
+                (names &amp; chronicle). The key is sent only to enrich this world — never
+                stored, shared, or used to change the simulated facts. Leave it off for
+                deterministic names from the World name.
+              </p>
+
+              <label class="field">
+                <span>Tone</span>
+                <input
+                  [(ngModel)]="tone"
+                  maxlength="200"
+                  placeholder="e.g. runepunk, dark elves, high magic, grimdark"
+                />
+              </label>
+
+              <label class="field">
+                <span>API base URL</span>
+                <input [(ngModel)]="apiBaseUrl" placeholder="https://api.openai.com/v1" />
+              </label>
+
+              <label class="field">
+                <span>Model</span>
+                <input [(ngModel)]="apiModel" placeholder="e.g. gpt-4o-mini, deepseek-chat" />
+              </label>
+
+              <label class="field">
+                <span>API key</span>
+                <input type="password" [(ngModel)]="apiKey" placeholder="sk-…" autocomplete="off" />
+              </label>
+            </div>
+          }
+
+          <div class="form-actions">
+            <button class="generate-btn" (click)="generate()">Generate World</button>
+            <button class="secondary-btn" (click)="resetForm()" [disabled]="loading">Reset form</button>
+          </div>
+
+          @if (error) {
+            <p class="error">{{ error }}</p>
+          }
+        } @else {
+          <!-- Forging screen: progress bar + rotating status + cancel -->
+          <div class="forge">
+            <div class="progress">
+              <div class="progress-bar" [style.width.%]="progress"></div>
+            </div>
+            <p class="forge-text">{{ flavorText }}</p>
+            <button class="secondary-btn" (click)="cancelGenerate()">Cancel</button>
+          </div>
+        }
+      </div>
+    </main>
+  }
+
+  <!-- Map + floating bento panels -->
+  @if (world) {
+    <div class="viewer">
+      <!-- Full-bleed map (sea bleeds to the edges behind the cards) -->
+      <app-map-view
+        [world]="world"
+        [capitalNames]="capitalNames"
+        [year]="viewYear"
+        (cellSelected)="onCellSelected($event)"
+      />
+
+      <!-- Bento cards in the side margins (left + right) -->
+      <app-info-panel
+        [selected]="selectedCell"
+        [world]="world"
+        [events]="world.events"
+        [chronicle]="chronicle"
+        [eraChronicles]="eraChronicles"
+        [legends]="legends"
+        [year]="viewYear"
+      />
+    </div>
+
+    <footer class="footer">
+      <span>Seed: <strong>{{ world.seed }}</strong></span>
+      <span>Cells: {{ world.cells.length }}</span>
+      <span>Factions: {{ world.factions.length }}</span>
+      <span>Settlements: {{ world.settlements.length }}</span>
+      <span>Figures: {{ world.figures.length }}</span>
+      <span>Turns: {{ world.currentYear }}</span>
+      <span>Events: {{ world.events.length }}</span>
+      <span class="footer-actions">
+        <button class="share-btn" (click)="copyShareLink()">
+          {{ linkCopied ? '✓ Link copied' : '🔗 Copy link' }}
+        </button>
+        <button class="reset-btn" (click)="reset()">New World</button>
+      </span>
+    </footer>
+  }
+</div>

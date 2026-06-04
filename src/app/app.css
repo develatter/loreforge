@@ -1,0 +1,327 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.app {
+  height: 100vh;
+  overflow: hidden;
+  background: #0d1117;
+  color: #e0ddd8;
+  font-family: Georgia, serif;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 10px 20px;
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.header-title { font-size: 18px; color: #c9a96e; font-weight: bold; }
+
+.questionnaire {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px;
+}
+/* margin:auto centers the card while there's room, but lets it grow DOWNWARD and
+   scroll (top stays reachable) when the flavour fields expand — no top clipping. */
+.q-card { margin: auto; }
+.q-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 32px;
+  width: 100%;
+  max-width: 440px;
+}
+.q-title { margin: 0 0 24px; font-size: 22px; color: #c9a96e; }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #9b8971;
+}
+.field input,
+.field textarea {
+  padding: 8px 10px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  color: #e0ddd8;
+  font-size: 14px;
+}
+.field textarea {
+  font-family: Georgia, serif;
+  resize: vertical;
+  line-height: 1.4;
+}
+.field-hint {
+  color: #5c6370;
+  font-size: 11px;
+  font-style: italic;
+}
+.flavour-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #c9a96e;
+}
+.flavour-toggle input { width: auto; accent-color: #c9a96e; }
+.flavour-toggle em { color: #9b8971; font-style: italic; }
+.flavour-box {
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: #0f141b;
+}
+.flavour-box .field:last-child { margin-bottom: 0; }
+.flavour-box .field-hint { margin-bottom: 12px; line-height: 1.5; }
+.field input[type="range"] {
+  padding: 4px 0;
+  border: none;
+  background: none;
+  accent-color: #c9a96e;
+}
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.generate-btn {
+  flex: 1;
+  padding: 12px;
+  background: #c9a96e;
+  color: #0d1117;
+  border: none;
+  border-radius: 4px;
+  font-size: 15px;
+  font-family: Georgia, serif;
+  cursor: pointer;
+  font-weight: bold;
+}
+.generate-btn:hover { background: #dbbf8a; }
+.generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.secondary-btn {
+  padding: 12px 16px;
+  background: transparent;
+  color: #9b8971;
+  border: 1px solid #463a28;
+  border-radius: 4px;
+  font-size: 14px;
+  font-family: Georgia, serif;
+  cursor: pointer;
+}
+.secondary-btn:hover { border-color: #c9a96e; color: #c9a96e; }
+.secondary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.error { color: #f85149; font-size: 13px; margin-top: 10px; }
+
+/* Forging screen: the world is being born. */
+.forge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 8px 8px;
+}
+.progress {
+  width: 100%;
+  height: 8px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #a9743f, #c9a96e, #dbbf8a);
+  background-size: 200% 100%;
+  border-radius: 999px;
+  transition: width 0.32s ease;
+  animation: forge-shimmer 1.2s linear infinite;
+}
+@keyframes forge-shimmer {
+  from { background-position: 0% 0; }
+  to   { background-position: -200% 0; }
+}
+.forge-text {
+  min-height: 1.3em;
+  font-size: 14px;
+  font-style: italic;
+  color: #c9a96e;
+  text-align: center;
+}
+
+.viewer {
+  --card-w: clamp(240px, 22vw, 320px);
+  --gap: 14px;
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  /* Dark wood "table" the chart rests on, built from layered gradients
+     (no image). Deep, desaturated browns for a more realistic, aged plank
+     look: plank seams with a faint bevel highlight, fine vertical grain,
+     and plank-to-plank tonal variation. */
+  background-color: #241509;
+  background-image:
+    /* plank seams: a dark groove + a thin highlight just below it (bevel) */
+    repeating-linear-gradient(
+      0deg,
+      rgba(10, 5, 1, 0.55) 0 2px,
+      rgba(120, 85, 50, 0.10) 2px 4px,
+      transparent 4px 138px
+    ),
+    /* fine vertical wood grain */
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 236, 200, 0.022) 0 1px,
+      rgba(20, 11, 4, 0.05) 1px 3px,
+      transparent 3px 7px
+    ),
+    /* broad tonal variation plank to plank (kept dark + earthy) */
+    linear-gradient(90deg, #3a2614 0%, #2c1c0f 22%, #412c17 48%, #281a0d 72%, #36230f 100%);
+  background-repeat: repeat, repeat, no-repeat;
+}
+
+/* Subtle vignette so the parchment map reads against the dark wood. */
+.viewer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 60%,
+    rgba(10, 5, 1, 0.5) 100%
+  );
+}
+
+/* The map sits BETWEEN the side cards, never under them: it's inset by the
+   card width + gaps, so the useful map keeps clear of the cards. */
+.viewer app-map-view {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--card-w) + var(--gap) * 2);
+  right: calc(var(--card-w) + var(--gap) * 2);
+}
+
+/* Time slider (F4) — now part of the header bar. */
+.timeline {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+  margin-left: auto;
+}
+.play-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #c9a96e;
+  color: #0d1117;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+.play-btn:hover { background: #dbbf8a; }
+.time-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.time-range {
+  width: 100%;
+  accent-color: #c9a96e;
+  cursor: pointer;
+}
+/* Era bands: a thin strip mirroring the four eras of the world's lifespan. */
+.era-bands {
+  display: flex;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.era-band {
+  opacity: 0.4;
+  transition: opacity 0.2s ease;
+}
+.era-band.active { opacity: 1; }
+.era-founding  { background: #6f8f5a; }
+.era-expansion { background: #c9a96e; }
+.era-conflict  { background: #b5602f; }
+.era-decay     { background: #6b4a7a; }
+.time-label {
+  flex: none;
+  font-size: 13px;
+  color: #c9a96e;
+  min-width: 92px;
+  text-align: right;
+}
+.time-total { color: #666; }
+.present-btn {
+  flex: none;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid #555;
+  color: #aaa;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.present-btn:hover:not(:disabled) { border-color: #c9a96e; color: #c9a96e; }
+.present-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.footer {
+  padding: 8px 20px;
+  background: #161b22;
+  border-top: 1px solid #30363d;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  font-size: 12px;
+  color: #666;
+}
+.footer strong { color: #c9a96e; }
+.share-btn,
+.reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 26px;
+  min-width: 96px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid #555;
+  color: #aaa;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: Georgia, serif;
+  line-height: 1;
+}
+.footer-actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+}
+.share-btn:hover,
+.reset-btn:hover { border-color: #c9a96e; color: #c9a96e; }
