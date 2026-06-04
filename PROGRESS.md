@@ -2,6 +2,14 @@
 
 <!-- Entradas nuevas SIEMPRE arriba. No borrar entradas antiguas. -->
 
+## 2026-06-04 — Depuración del deploy Docker: castillo en negro + el modelo "no funciona"
+
+- **Hecho:** Diagnóstico con el contenedor REAL (build + run + render headless Chrome). (1) **Castillo negro:** descartado problema de servir el asset — `castle.svg` se sirve 200 `image/svg+xml` y los castillos **renderizan bien** en un build limpio (verificado por captura del mapa auto-generado en `:3997`). Conclusión: la imagen Docker del usuario estaba **cacheada/antigua**; se arregla con rebuild sin caché. (2) **Modelo:** bug real → `server/index.ts` se **tragaba** cualquier error del LLM y devolvía el fallback con HTTP 200 sin señal. Fix `flavour-error-surfacing`: el server adjunta `warning` al fallback; la UI muestra un banner explicando el motivo (401, 404, baseURL sin `/v1`…) sin perder el mapa.
+- **Decisiones:** mantener el fallback (el mapa siempre se renderiza) pero **hacer visible** el fallo; no cachear resultados con warning para permitir reintento.
+- **Features tocadas:** `flavour-error-surfacing` → **done**.
+- **Verificación:** `ng build` OK; server real → key inválida devuelve `warning:"AI flavour failed: 401 Incorrect API key…"`, sin creds → sin warning; render del contenedor con castillos correctos (sin regresión).
+- **Próximos pasos:** confirmar con el usuario que el rebuild `--no-cache` arregla el castillo; si persiste, comprobar navegador (posible bug de Safari con filtros SVG sobre `<image>`).
+
 ## 2026-06-04 — Repo público LoreForge: slider de lifespan + limpieza de marca residual
 
 - **Hecho:** (1) Feature `world-lifespan-slider`: el *World lifespan* pasa de `<input type=number>` (20–300) a `<input type=range>` **10–500** con el valor en el label (`app.html`); clamp del share-link en `app.ts` ajustado a (10,500); comentario del campo actualizado. (2) Limpieza de marca residual `fantasy-map`: tag de Docker en el README (`docker build -t loreforge`) y `docker-compose.yml` (service/image/container → `loreforge`).

@@ -143,6 +143,14 @@
   <!-- Map + floating bento panels -->
   @if (world) {
     <div class="viewer">
+      <!-- AI flavour failed: the map shows deterministic names; tell the user why. -->
+      @if (flavourWarning) {
+        <div class="flavour-warning" role="alert">
+          <span>⚠ {{ flavourWarning }} — showing deterministic names. Check your model, key and base URL (it must end in <code>/v1</code> for OpenAI-style APIs).</span>
+          <button class="flavour-warning-close" (click)="dismissFlavourWarning()" aria-label="Dismiss">✕</button>
+        </div>
+      }
+
       <!-- Full-bleed map (sea bleeds to the edges behind the cards) -->
       <app-map-view
         [world]="world"

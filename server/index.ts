@@ -356,8 +356,14 @@ app.post('/api/enrich', async (req: Request, res: Response) => {
     const result = await callLlm(dto, creds);
     res.json(result);
   } catch (err) {
-    console.warn('[server] LLM call failed, returning fallback:', (err as Error)?.message ?? err);
-    res.json(buildFallbackResult(dto));
+    // The user explicitly enabled flavour and gave a key, but the call failed
+    // (bad key, wrong model, base URL missing /v1, non-JSON response, rate limit…).
+    // Return the deterministic fallback so the map still renders, but attach a
+    // warning so the UI can tell them WHY their flavour didn't apply — instead of
+    // silently showing fallback names as if the model had run.
+    const msg = (err as Error)?.message ?? String(err);
+    console.warn('[server] LLM call failed, returning fallback:', msg);
+    res.json({ ...buildFallbackResult(dto), warning: `AI flavour failed: ${msg}` });
   }
 });
 

@@ -37,6 +37,7 @@ export class App implements OnInit, OnDestroy {
   // App state
   loading = false;
   error: string | null = null;
+  flavourWarning: string | null = null; // set when AI flavour was on but the LLM call failed
   world: World | null = null;
   capitalNames: Record<string, string> = {};
   chronicle = '';
@@ -154,6 +155,7 @@ export class App implements OnInit, OnDestroy {
       if (token !== this.genToken) return;
 
       this.world = world;
+      this.flavourWarning = llm.warning ?? null;
       this.chronicle = llm.chronicle;
       this.legends = llm.legends ?? [];
       this.eraChronicles = llm.eraChronicles ?? [];
@@ -308,9 +310,16 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
+  /** Dismiss the AI-flavour warning banner. */
+  dismissFlavourWarning(): void {
+    this.flavourWarning = null;
+    this.cdr.markForCheck();
+  }
+
   reset(): void {
     this.stopPlay();
     this.world = null;
+    this.flavourWarning = null;
     this.selectedCell = null;
     this.capitalNames = {};
     this.chronicle = '';

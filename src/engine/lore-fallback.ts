@@ -54,6 +54,10 @@ export interface LlmResult {
   legends: Legend[];
   chronicle: string;                 // whole-age summary (kept for fallback/back-compat)
   eraChronicles: EraChronicle[];     // one chapter per era (founding→decay)
+  // Set ONLY when the user enabled AI flavour but the LLM call failed: the result
+  // is the deterministic fallback and this explains why, so the UI can tell the
+  // user (instead of silently showing fallback names as if the model had run).
+  warning?: string;
 }
 
 // ── Era boundaries (fractions of the world's lifespan) ────────────────────────

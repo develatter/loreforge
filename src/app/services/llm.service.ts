@@ -144,7 +144,9 @@ export class LlmService {
     }
 
     const result = (await response.json()) as LlmResult;
-    writeCache(cacheKey, result);
+    // Don't cache a failed-flavour fallback (it carries a warning): the user may
+    // fix their key/model and retry the same world, which must re-hit the API.
+    if (!result.warning) writeCache(cacheKey, result);
     return result;
   }
 }

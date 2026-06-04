@@ -161,6 +161,43 @@
   text-align: center;
 }
 
+/* AI-flavour failure notice: floats at the top of the viewer, above the map. */
+.flavour-warning {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(640px, 86%);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #7a5a12;
+  border-radius: 8px;
+  background: rgba(40, 28, 8, 0.96);
+  color: #f0d9a0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.flavour-warning code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+.flavour-warning-close {
+  flex: none;
+  background: none;
+  border: none;
+  color: #c9b27e;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px;
+}
+.flavour-warning-close:hover { color: #f0d9a0; }
+
 .viewer {
   --card-w: clamp(240px, 22vw, 320px);
   --gap: 14px;
