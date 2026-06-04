@@ -2,6 +2,14 @@
 
 <!-- Entradas nuevas SIEMPRE arriba. No borrar entradas antiguas. -->
 
+## 2026-06-04 — Repo público LoreForge: slider de lifespan + limpieza de marca residual
+
+- **Hecho:** (1) Feature `world-lifespan-slider`: el *World lifespan* pasa de `<input type=number>` (20–300) a `<input type=range>` **10–500** con el valor en el label (`app.html`); clamp del share-link en `app.ts` ajustado a (10,500); comentario del campo actualizado. (2) Limpieza de marca residual `fantasy-map`: tag de Docker en el README (`docker build -t loreforge`) y `docker-compose.yml` (service/image/container → `loreforge`).
+- **Decisiones:** slider coherente con Sea level/Factions; Angular `RangeValueAccessor` mantiene `turns` numérico. La mención `fantasy-map:latest` en PROGRESS.md (entrada del 2026-06-03) se deja como registro histórico del comando real ejecutado entonces.
+- **Features tocadas:** `world-lifespan-slider` → **done**.
+- **Verificación:** `ng build` OK (output `dist/loreforge`, 269 kB main).
+- **Próximos pasos:** `app-branding-polish` (favicon, meta og/description, footer con créditos/licencia).
+
 ## 2026-06-04 — Sync de main con el merge del PR #1 + reescritura del README
 
 - **Hecho:** se sincronizó `main` local con `origin/main` (fast-forward `3387c2f` → `9b18ea3`, el merge del PR #1 `feat/production-readiness`). Reescritura completa de `README.md`: eliminado todo lo de DeepSeek/clave en servidor (desfasado), documentado el modelo **BYO-key** real, el cuestionario de creación de mundos, el slider temporal por eras, el despliegue Docker single-container y el guard SSRF.

@@ -24,7 +24,7 @@ export class App implements OnInit, OnDestroy {
   seed = 'mytestworld'; // the World name (also the determinism seed)
   cellCount = 400;
   seaLevel = 0.4;
-  turns = 200; // world lifespan in years (1 tick = 1 year), up to 300
+  turns = 200; // world lifespan in years (1 tick = 1 year), range 10–500
   factionCount = 3;
 
   // Optional AI flavour (BYO-key). Off → deterministic names from the World name.
@@ -94,7 +94,7 @@ export class App implements OnInit, OnDestroy {
     this.seed = p.get('seed') || this.seed;
     this.cellCount = clamp(intParam(p, 'cells', this.cellCount), 100, 800);
     this.seaLevel = clamp(floatParam(p, 'sea', this.seaLevel), 0.1, 0.8);
-    this.turns = clamp(intParam(p, 'turns', this.turns), 20, 300);
+    this.turns = clamp(intParam(p, 'turns', this.turns), 10, 500);
     this.factionCount = clamp(intParam(p, 'factions', this.factionCount), 2, 6);
     this.tone = (p.get('desc') ?? '').slice(0, 200);
     void this.generate();

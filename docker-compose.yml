@@ -2,10 +2,10 @@
 # One container serves the SPA and the /api/enrich endpoint on port 3000.
 # BYO-key: there are NO secrets to set — users enter their own API key in the UI.
 services:
-  map:
+  loreforge:
     build: .
-    image: fantasy-map:latest
-    container_name: fantasy-map
+    image: loreforge:latest
+    container_name: loreforge
     ports:
       - "3000:3000"
     environment:

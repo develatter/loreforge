@@ -95,8 +95,8 @@ docker compose up -d --build      # levanta http://localhost:3000
 Equivale a:
 
 ```bash
-docker build -t fantasy-map .
-docker run -p 3000:3000 fantasy-map
+docker build -t loreforge .
+docker run -p 3000:3000 loreforge
 ```
 
 Variables opcionales: `PORT` (puerto HTTP), `STATIC_DIR` (ruta de la SPA construida, ya fijada
