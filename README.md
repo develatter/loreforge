@@ -3,11 +3,11 @@
 Generador web de mapas de fantasía procedurales, deterministas y "vivos": rellenas un
 cuestionario breve y obtienes un mundo envejecido —civilizaciones que nacen y caen, guerras,
 una plaga, figuras legendarias— renderizado como un mapa SVG interactivo con estética de libro
-de fantasía. Inspirado en el modo leyendas de *Dwarf Fortress*, pero moderno.
+de fantasía. Inspirado en el modo leyendas de _Dwarf Fortress_, pero moderno.
 
 Construido con **Angular 21 + TypeScript**, terreno **Voronoi** (`d3-delaunay`) + ruido
 **simplex-noise**, y un motor de simulación propio determinista por semilla. La IA es
-**opcional** y solo *adorna* (nombres y narrativa); nunca cambia los hechos del mundo.
+**opcional** y solo _adorna_ (nombres y narrativa); nunca cambia los hechos del mundo.
 
 ![Cuestionario de generación de mundo](docs/screenshots/generate-world.png)
 
@@ -19,14 +19,14 @@ Construido con **Angular 21 + TypeScript**, terreno **Voronoi** (`d3-delaunay`) 
 
 Arranca la app (ver más abajo) y abre `http://localhost:4200`. El cuestionario pide:
 
-| Campo | Qué controla |
-|-------|--------------|
-| **World name** | La semilla. Mismo nombre → exactamente el mismo mundo (determinista). |
-| **Cells** | Densidad del terreno Voronoi (~300–600). |
-| **Sea level** | Proporción de océano frente a tierra. |
-| **World lifespan** | Años que simula el motor antes de "congelar" el presente. |
-| **Factions** | Número de civilizaciones iniciales (2–6). |
-| **Add AI flavour** *(opcional)* | Activa el enriquecimiento por IA con **tu propia clave** (ver abajo). Apagado por defecto. |
+| Campo                           | Qué controla                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| **World name**                  | La semilla. Mismo nombre → exactamente el mismo mundo (determinista).                      |
+| **Cells**                       | Densidad del terreno Voronoi (~300–600).                                                   |
+| **Sea level**                   | Proporción de océano frente a tierra.                                                      |
+| **World lifespan**              | Años que simula el motor antes de "congelar" el presente.                                  |
+| **Factions**                    | Número de civilizaciones iniciales (2–6).                                                  |
+| **Add AI flavour** _(opcional)_ | Activa el enriquecimiento por IA con **tu propia clave** (ver abajo). Apagado por defecto. |
 
 Pulsa **Generate World**. Tras la pantalla de forja aparece el mapa interactivo:
 
@@ -40,7 +40,7 @@ Pulsa **Generate World**. Tras la pantalla de forja aparece el mapa interactivo:
 ### IA opcional — modelo BYO-key (bring your own key)
 
 Por defecto la app funciona **100 % sin clave ni red**: genera nombres y lore deterministas a
-partir de la semilla mediante un *fallback* compartido entre frontend y backend.
+partir de la semilla mediante un _fallback_ compartido entre frontend y backend.
 
 Si activas **Add AI flavour**, introduces en la propia UI:
 
@@ -168,8 +168,4 @@ así que la app funciona completamente offline y sin backend.
 
 ## Licencia
 
-[MIT](LICENSE) © Alejandro López Martínez.
-
----
-
-> Proyecto generado inicialmente con Angular CLI 21.2.12.
+[MIT](LICENSE) © develatter
